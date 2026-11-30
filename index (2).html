@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проводник проекта цифровизации</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a project passport pinned on top, then four numbered stages (идея → план → команда → результат), each a sheet of tools */
+:root{
+  --bg:#f1f2f6; --surface:#ffffff; --ink:#1f2340; --muted:#5b6482; --line:#d9dce6;
+  --accent:#e4572e; --accent-soft:#fbe0d8; --slate:#3d4a6b; --ok:#1f8a5b; --warn:#b7791f; --bad:#c53030;
+  --display:"Golos Text",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --body:"Golos Text",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14172a; --surface:#1f2340; --ink:#eef0f7; --muted:#a4abc4; --line:#353b5e;
+    --accent:#ff7a52; --accent-soft:#4a2a24; --slate:#8f9bc0; --ok:#4fc38f; --warn:#e0b050; --bad:#ff7b7b;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14172a; --surface:#1f2340; --ink:#eef0f7; --muted:#a4abc4; --line:#353b5e;
+  --accent:#ff7a52; --accent-soft:#4a2a24; --slate:#8f9bc0; --ok:#4fc38f; --warn:#e0b050; --bad:#ff7b7b;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-family:var(--display);font-size:clamp(26px,5vw,40px);line-height:1.1;margin:0;text-wrap:balance}
+.lead{color:var(--muted);max-width:68ch;margin:0}
+h2{font-family:var(--display);font-size:24px;margin:0;text-wrap:balance}
+h3{font-family:var(--display);font-size:17px;margin:0;text-wrap:balance}
+nav.steps{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line)}
+nav.steps a{flex:0 0 auto;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);display:flex;gap:8px;align-items:baseline}
+nav.steps a b{font-family:var(--mono);color:var(--accent)}
+nav.steps a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.stage-head{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.num{font-family:var(--mono);font-weight:700;color:var(--accent);font-size:18px}
+.block{display:flex;flex-direction:column;gap:12px;padding-top:16px;border-top:1px solid var(--line)}
+.block-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.hint{color:var(--muted);font-size:14px;margin:0;max-width:72ch}
+.passport{display:grid;grid-template-columns:1.5fr repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.tile{background:var(--surface);padding:12px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-family:var(--mono);font-weight:700;font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .s{font-size:12px;color:var(--muted)}
+.tile.hl{background:var(--ink)} .tile.hl .k,.tile.hl .s{color:var(--bg);opacity:.8} .tile.hl .v{color:var(--bg);font-family:var(--display);font-size:16px}
+.tiles3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tiles4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.passport{grid-template-columns:repeat(3,minmax(0,1fr))}.passport .tile.hl{grid-column:1/-1}.tiles4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.passport{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles3{grid-template-columns:minmax(0,1fr)}}
+label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-width:0;width:100%}
+input[type=range]{padding:0;accent-color:var(--accent);height:28px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:600;border-radius:4px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:9px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+button.x{padding:4px 9px;background:transparent;color:var(--muted);border-color:var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row > label{flex:1 1 170px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:500;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:6px 6px;border-bottom:1px solid var(--line)}
+td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:14px}
+td input,td select{padding:6px 8px;font-size:14px}
+table.plan{min-width:880px}
+td.id{font-family:var(--mono);font-weight:700;width:34px}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+tr.crit td.id{color:var(--accent)}
+table.raci td.c,table.raci th.c{text-align:center;font-family:var(--mono);font-weight:700;width:96px}
+table.raci td.c.R{color:var(--accent)}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.pill.crit{background:var(--accent-soft);color:var(--accent)}
+.pill.free{background:var(--bg);color:var(--muted)}
+.pill.ok{background:var(--bg);color:var(--ok)} .pill.warn{background:var(--bg);color:var(--warn)} .pill.bad{background:var(--bg);color:var(--bad)}
+.msg{font-size:14px;border-left:3px solid var(--warn);padding:6px 10px;background:var(--bg)}
+.msg.bad{border-color:var(--bad)} .msg.ok{border-color:var(--ok)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:800px){.split{grid-template-columns:minmax(0,1fr)}}
+.sliders{display:flex;flex-direction:column;gap:10px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:2px 10px;align-items:center}
+.sl .q{font-size:14px;color:var(--ink);grid-column:1/-1}
+.sl .val{font-family:var(--mono);font-weight:700;text-align:right}
+.sl .ends{grid-column:1/-1;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:-4px}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 138px;gap:10px;align-items:center;font-size:14px}
+.bar .track{height:14px;background:var(--bg);border-radius:2px;overflow:hidden;display:flex}
+.bar .fill{background:var(--slate);height:100%} .bar .fill.c{background:var(--accent)}
+.bar .val{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;font-size:13px}
+@media (max-width:520px){.bar{grid-template-columns:90px minmax(0,1fr)}.bar .val{grid-column:1/-1;text-align:left}}
+.big{font-family:var(--mono);font-weight:700;font-size:44px;line-height:1}
+.gauge{display:flex;flex-direction:column;gap:6px}
+ul.adv{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.risk{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.risk b{font-family:var(--mono);color:var(--accent)}
+.risk .do{color:var(--muted)}
+pre{white-space:pre-wrap;font-family:var(--body);font-size:14px;margin:0;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:12px;max-height:420px;overflow:auto}
+.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 6px}
+svg{max-width:100%;height:auto;display:block}
+svg text{font-family:var(--body)}
+a.link{color:var(--accent);font-weight:600}
+footer{color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:4px}
+[hidden]{display:none !important}
+@media print{
+  nav.steps,button,.chips,.noprint{display:none !important}
+  body{background:#fff} .stage{break-inside:avoid;border-color:#bbb}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Ассистент менеджера проектов цифровизации</div>
+    <h1>Проводник: от идеи к работающему процессу</h1>
+    <p class="lead">Опиши цифровое улучшение и оцени готовность подразделения. Ассистент соберёт план внедрения, спрогнозирует срок с учётом рисков, проверит нагрузку на менеджера и сопротивление людей, посчитает эффект в часах и рублях и соберёт паспорт проекта.</p>
+  </header>
+
+  <nav class="steps" aria-label="Этапы">
+    <a href="#s-idea"><b>01</b>Идея</a><a href="#s-plan"><b>02</b>План</a><a href="#s-team"><b>03</b>Команда</a><a href="#s-result"><b>04</b>Результат</a>
+  </nav>
+
+  <section class="passport" aria-label="Паспорт проекта">
+    <div class="tile hl"><div class="k">Паспорт проекта</div><div class="v" id="pName"></div><div class="s" id="pStart"></div></div>
+    <div class="tile"><div class="k">Готовность</div><div class="v" id="pReady"></div><div class="s" id="pReadyS"></div></div>
+    <div class="tile"><div class="k">Срок по плану</div><div class="v" id="pWeeks"></div><div class="s" id="pFinish"></div></div>
+    <div class="tile"><div class="k">Срок с запасом</div><div class="v" id="pP80"></div><div class="s" id="pP80S"></div></div>
+    <div class="tile"><div class="k">Индекс героя</div><div class="v" id="pHero"></div><div class="s" id="pHeroS"></div></div>
+    <div class="tile"><div class="k">Изменения</div><div class="v" id="pChg"></div><div class="s" id="pChgS"></div></div>
+    <div class="tile"><div class="k">Окупаемость</div><div class="v" id="pPay"></div><div class="s" id="pPayS"></div></div>
+  </section>
+
+  <!-- 01 -->
+  <section class="stage" id="s-idea">
+    <div class="stage-head"><span class="num">01</span><h2>Идея</h2></div>
+    <p class="hint">Готовые примеры учебные: три предложения из моей практики в отделе продаж и логистики и мой план выхода на работу. Сроки и суммы в них оценочные.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <label style="flex:3 1 320px">Что хотим оцифровать<input id="idea" type="text" maxlength="140" autocomplete="off"></label>
+      <label>Старт проекта<input id="start" type="date"></label>
+    </div>
+    <div class="row">
+      <label style="flex:2 1 260px">Тип решения<select id="type"></select></label>
+      <label>Масштаб<select id="scale"><option value="0">Один участок</option><option value="1">Отдел</option><option value="2">Вся компания</option></select></label>
+    </div>
+
+    <div class="block">
+      <div class="block-head"><h3>Диагностика готовности к цифровизации</h3><span class="tag">цифровая и кадровая зрелость</span></div>
+      <p class="hint">Оцени подразделение по шести признакам от 1 до 5. Слабые места ассистент превращает в дополнительные задачи плана и в риски.</p>
+      <div class="split">
+        <div class="sliders" id="ready"></div>
+        <div class="gauge">
+          <svg id="radar" role="img" aria-label="Профиль готовности" width="360"></svg>
+          <div><span class="big" id="readyBig"></span> <span id="readyLabel" style="font-weight:700"></span></div>
+          <ul class="adv" id="readyAdv"></ul>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <button id="btnGen" class="accent">Собрать план внедрения</button>
+      <button id="btnUndo" class="ghost" hidden>Вернуть прежний план</button>
+    </div>
+    <div class="msg ok" id="ideaMsg" hidden></div>
+  </section>
+
+  <!-- 02 -->
+  <section class="stage" id="s-plan">
+    <div class="stage-head"><span class="num">02</span><h2>План</h2></div>
+    <p class="hint">План можно править: название, длительность, зависимости, ответственный. Сроки считаются методом критического пути. Задачи без резерва задерживать нельзя: сдвинется весь проект.</p>
+    <div class="scroll">
+      <table class="plan">
+        <thead><tr><th>ID</th><th style="min-width:260px">Задача</th><th style="width:84px">Недель</th><th style="width:110px">После задач</th><th style="width:160px">Кто отвечает</th><th>Старт</th><th>Финиш</th><th>Резерв</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="row noprint"><button id="btnAdd" class="ghost">Добавить задачу</button></div>
+    <div class="msg bad" id="planMsg" hidden></div>
+    <div class="scroll"><svg id="gantt" role="img" aria-label="Диаграмма Ганта"></svg></div>
+    <p class="hint"><span class="pill crit">критический путь</span> <span class="pill free">есть резерв</span> Пунктир справа от полосы показывает, на сколько задачу можно сдвинуть.</p>
+
+    <div class="block">
+      <div class="block-head"><h3>Прогноз срока с учётом рисков</h3><span class="tag">2000 прогонов плана</span></div>
+      <p class="hint">Задачи редко идут ровно по плану. Ассистент 2000 раз проигрывает проект со случайными задержками: каждая задача может пройти до 25 % быстрее или затянуться, и тем сильнее, чем ниже готовность подразделения.</p>
+      <div class="passport tiles4">
+        <div class="tile"><div class="k">Уложиться в срок по плану</div><div class="v" id="mcP"></div><div class="s">вероятность</div></div>
+        <div class="tile"><div class="k">Реалистичный срок</div><div class="v" id="mc50"></div><div class="s" id="mc50S"></div></div>
+        <div class="tile"><div class="k">Срок с запасом</div><div class="v" id="mc80"></div><div class="s" id="mc80S"></div></div>
+        <div class="tile"><div class="k">Буфер к плану</div><div class="v" id="mcBuf"></div><div class="s">обещай заказчику срок с ним</div></div>
+      </div>
+      <div class="scroll"><svg id="hist" role="img" aria-label="Распределение срока проекта"></svg></div>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="stage" id="s-team">
+    <div class="stage-head"><span class="num">03</span><h2>Команда</h2></div>
+    <div class="block" style="border-top:0;padding-top:0">
+      <div class="block-head"><h3>Индекс героя</h3></div>
+      <p class="hint">Доля критического пути, которую менеджер закрывает сам. Герой тянет всё один и быстро выгорает. Лидер оставляет себе решения и делегирует исполнение.</p>
+      <div class="split">
+        <div class="gauge">
+          <div class="big" id="heroBig"></div>
+          <div id="heroLabel" style="font-weight:700"></div>
+          <div class="hint" id="heroText"></div>
+          <div class="msg" id="heroAdv" hidden></div>
+        </div>
+        <div class="bars" id="load"></div>
+      </div>
+    </div>
+    <div class="block">
+      <div class="block-head"><h3>Матрица ответственности RACI</h3><span class="tag">черновик по правилам</span></div>
+      <p class="hint">R — исполняет, A — отвечает за результат, C — с кем советуются, I — кого информируют. У каждой задачи один A.</p>
+      <div class="scroll"><table class="raci" id="raci"></table></div>
+    </div>
+    <div class="block">
+      <div class="block-head"><h3>Готовность людей к изменению</h3><span class="tag">формула Бекхарда: D × V × F &gt; R</span></div>
+      <p class="hint">Изменение приживается, если недовольство текущим порядком, ясность цели и понятность первых шагов вместе сильнее сопротивления. Множители перемножаются: один слабый обнуляет остальные.</p>
+      <div class="split">
+        <div class="sliders" id="chg"></div>
+        <div class="gauge">
+          <div><span class="big" id="chgBig"></span></div>
+          <div id="chgLabel" style="font-weight:700"></div>
+          <div class="hint" id="chgText"></div>
+        </div>
+      </div>
+    </div>
+    <div class="block">
+      <div class="block-head"><h3>План коммуникаций</h3></div>
+      <div class="scroll"><table id="comm"></table></div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="stage" id="s-result">
+    <div class="stage-head"><span class="num">04</span><h2>Результат</h2></div>
+    <p class="hint">Эффект проекта считается в часах и рублях, а не в закрытых задачах.</p>
+    <div class="row">
+      <label>Сколько человек затронет<input id="ePeople" type="number" min="0" step="1"></label>
+      <label>Часов в неделю экономит каждому<input id="eHours" type="number" min="0" step="0.5"></label>
+      <label>Стоимость часа, ₽<input id="eRate" type="number" min="0" step="50"></label>
+      <label>Затраты на внедрение, ₽<input id="eCost" type="number" min="0" step="1000"></label>
+    </div>
+    <div class="passport tiles3">
+      <div class="tile"><div class="k">Экономия времени</div><div class="v" id="rHours"></div><div class="s">часов в год (48 рабочих недель)</div></div>
+      <div class="tile"><div class="k">Эффект</div><div class="v" id="rMoney"></div><div class="s">рублей в год</div></div>
+      <div class="tile"><div class="k">Окупится</div><div class="v" id="rPay"></div><div class="s" id="rPayS"></div></div>
+    </div>
+    <div class="scroll"><svg id="cash" role="img" aria-label="Накопленный эффект проекта"></svg></div>
+
+    <div class="block">
+      <div class="block-head"><h3>Реестр рисков</h3><span class="tag">по плану, готовности и людям</span></div>
+      <div id="risks"></div>
+    </div>
+    <div class="block noprint">
+      <div class="block-head"><h3>Забрать результат</h3></div>
+      <div class="row">
+        <button id="btnTxt" class="accent">Скачать паспорт проекта</button>
+        <button id="btnCsv" class="ghost">Скачать план в CSV</button>
+        <button id="btnPrint" class="ghost">Распечатать страницу</button>
+        <button id="btnPrompt" class="ghost">Скопировать запрос для ИИ-чата</button>
+        <a class="link" href="https://giga.chat/" target="_blank" rel="noopener" style="align-self:center">Открыть GigaChat</a>
+      </div>
+      <p class="hint">Запрос для ИИ-чата содержит уже посчитанные данные проекта. ИИ дополняет риски и план коммуникаций, а проверяет и решает человек.</p>
+      <div class="msg ok" id="resMsg" hidden></div>
+      <pre id="copyBox" hidden></pre>
+    </div>
+  </section>
+
+  <footer>
+    <div>Автор — Артур Хлопкин, гр. 3691, СПбГЭТУ «ЛЭТИ». Цифровой инструмент к индивидуальному заданию «Личный бренд»: менеджер проектов цифровизации.</div>
+    <div>Всё считается в браузере, без входа и установки. Данные никуда не отправляются и хранятся только на этом устройстве.</div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ================= данные ================= */
+const ROLES = ["Я, менеджер", "Команда", "Заказчик", "Подрядчик"];
+const TYPES = {
+  base:    { name:"Единая база или справочник", D:"Структура базы и карточка записи", B:"Настройка базы и прав доступа", M:"Перенос данных из почты и Excel", w:{D:1,B:2,M:2,P:2} },
+  report:  { name:"Автоматизация отчётов и учёта", D:"Формы отчётов и источники данных", B:"Настройка отчётов в учётной системе", M:"Сверка с ручными отчётами", w:{D:1,B:3,M:1,P:2} },
+  mark:    { name:"Маркировка и учёт по QR-кодам", D:"Способ маркировки и состав карточки", B:"Карточки объектов и печать QR-кодов", M:"Наклейка кодов и первая инвентаризация", w:{D:1,B:2,M:2,P:1} },
+  rating:  { name:"Рейтинг и выбор поставщиков", D:"Критерии, веса и формула рейтинга", B:"Шаблон расчёта в учётной системе", M:"История сделок для проверки формулы", w:{D:2,B:2,M:2,P:4} },
+  tracker: { name:"Трекер задач или CRM", D:"Воронка, статусы и роли", B:"Настройка трекера и шаблонов", M:"Перенос текущих задач и клиентов", w:{D:1,B:2,M:1,P:3} },
+  bot:     { name:"Чат-бот или ИИ-ассистент для сотрудников", D:"Сценарии, база знаний и границы ответов", B:"Сборка бота и проверка ответов", M:"Подготовка базы знаний", w:{D:2,B:3,M:2,P:3} }
+};
+const READY = [
+  ["Процесс описан: понятно, кто что делает и в каком порядке", "всё в головах", "есть регламент"],
+  ["Данные лежат в одном месте и им можно верить", "почта и Excel у каждого", "единая система"],
+  ["Сотрудники уверенно работают с цифровыми инструментами", "боятся нового", "осваивают сами"],
+  ["У процесса есть владелец, который принимает решения", "никто не отвечает", "владелец назначен"],
+  ["Руководитель поддерживает проект", "не до того", "сам продвигает"],
+  ["У людей есть время и бюджет на изменения", "всё съедает текучка", "ресурсы выделены"]
+];
+const READY_SHORT = ["Процессы", "Данные", "Навыки", "Владелец", "Руководство", "Ресурсы"];
+const CHG = [
+  ["D — недовольство текущим порядком", "всех всё устраивает", "так больше нельзя"],
+  ["V — ясность образа будущего", "непонятно, что будет", "все видят цель"],
+  ["F — понятность первых шагов", "неясно, с чего начать", "шаги расписаны"],
+  ["R — сопротивление: цена изменений для людей", "почти ничего не теряют", "теряют привычное и время"]
+];
+const PRESETS = [
+  { key:"base", chip:"База перевозчиков", idea:"Единая база транспортных компаний для отдела логистики", type:"base", scale:1, ready:[3,2,3,4,4,3], chg:[4,3,3,3], eff:{people:3,hours:2,rate:600,cost:60000} },
+  { key:"rating", chip:"Рейтинг перевозчиков", idea:"Рейтинг перевозчиков по критериям с весами", type:"rating", scale:1, ready:[3,3,3,4,3,3], chg:[3,3,3,3], eff:{people:3,hours:1.5,rate:600,cost:90000} },
+  { key:"qr", chip:"QR-маркировка", idea:"QR-маркировка оборудования на складе", type:"mark", scale:0, ready:[2,3,3,3,4,3], chg:[3,4,4,2], eff:{people:4,hours:1.5,rate:500,cost:75000} },
+  { key:"career", chip:"Мой план выхода на работу", idea:"Выход на позицию младшего менеджера проектов цифровизации", type:"tracker", scale:0, start:"2026-12-01", ready:[4,3,3,5,3,2], chg:[4,4,3,3], eff:{people:1,hours:0,rate:0,cost:0}, tasks:[
+    ["A","Курс по управлению проектами",10,"",0],["B","Командные проекты в трекере",8,"",1],["C","Профиль hh.ru и резюме",2,"",0],
+    ["D","Тема и план ВКР на предприятии",4,"",0],["E","Практика Scrum и Kanban",8,"A",1],["F","Выполнение ВКР",20,"D",0],
+    ["G","Кейс 1: проект предприятия",3,"B",0],["H","Кейс 2: командный проект",3,"B,E",1],["I","Отклики на стажировки",6,"C,G",0],
+    ["J","Защита ВКР",2,"F",0],["K","Кейс 3: ВКР",2,"J",0],["L","Стажировка",12,"I,J",2],["M","Собеседования и оффер",8,"H,K,L",0]] }
+];
+
+/* ================= утилиты ================= */
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const svgEl = (tag, attrs, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
+const fmt = (n) => Math.round(n).toLocaleString("ru-RU");
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const addWeeks = (iso, w) => { const d = new Date(iso + "T00:00:00"); if (isNaN(d)) return null; d.setDate(d.getDate() + Math.round(w*7)); return d; };
+const ruDate = (d) => d ? d.toLocaleDateString("ru-RU") : "—";
+const plural = (n, a, b, c) => { const m = Math.abs(n) % 100, k = m % 10; return (m > 10 && m < 20) ? c : k === 1 ? a : (k >= 2 && k <= 4) ? b : c; };
+const wk = (n) => n + " " + plural(n, "неделя", "недели", "недель");
+
+let state = null, activeKey = "base", last = null, undo = null;
+
+/* ================= правила ================= */
+function generate(type, scale, ready){
+  const t = TYPES[type], low = (i) => ready[i] < 3, T = [];
+  const add = (k, name, w, pred, role) => T.push({ k, name, w, pred, role });
+  add("S", "Обследование: как процесс идёт сейчас", 1, [], 0);
+  if (low(0)) add("X1", "Описание процесса «как есть»", 1, ["S"], 1);
+  if (low(3)) add("X5", "Назначение владельца процесса", 1, ["S"], 2);
+  add("G", "Цель, метрика эффекта и границы проекта", 1, ["S"].concat(low(0) ? ["X1"] : [], low(3) ? ["X5"] : []), 0);
+  if (low(4)) add("X4", "Защита проекта у руководителя", 1, ["G"], 2);
+  add("D", t.D, t.w.D, [low(4) ? "X4" : "G"], 1);
+  add("A", "Согласование решения с заказчиком", 1, ["D"], 2);
+  add("B", t.B, t.w.B + (scale === 2 ? 1 : 0), ["A"], 3);
+  if (low(1)) add("X2", "Очистка и сведение данных", 2, ["A"], 1);
+  add("M", t.M, t.w.M, [low(1) ? "X2" : "A"], 1);
+  add("P", "Пилот на одном участке", t.w.P + (low(5) ? 1 : 0) + (scale === 2 ? 2 : 0), ["B", "M"], 1);
+  add("T", "Инструкция и обучение сотрудников", (scale === 2 ? 2 : 1) + (low(2) ? 1 : 0), ["P"], 0);
+  if (low(2)) add("X3", "Наставники на местах в первые недели", 2, ["P"], 1);
+  add("L", scale === 0 ? "Запуск и замер эффекта" : "Тиражирование и замер эффекта", scale === 2 ? 3 : scale === 1 ? 2 : 1, low(2) ? ["T", "X3"] : ["T"], 0);
+  const id = new Map(T.map((x, i) => [x.k, String.fromCharCode(65 + i)]));
+  return T.map((x) => ({ id: id.get(x.k), k: x.k, name: x.name, w: x.w, pred: x.pred.map((p) => id.get(p)).join(","), role: x.role }));
+}
+function calc(tasks){
+  const err = [], map = new Map();
+  tasks.forEach((t) => map.set(t.id, { id:t.id, k:t.k, name:t.name, w:Math.max(0, Number(t.w) || 0), role:t.role, pred:[] }));
+  tasks.forEach((t) => {
+    String(t.pred || "").toUpperCase().split(/[\s,;]+/).filter(Boolean).forEach((p) => {
+      if (p === t.id) err.push("Задача " + t.id + " не может зависеть от самой себя.");
+      else if (!map.has(p)) err.push("У задачи " + t.id + " указана несуществующая задача «" + p + "».");
+      else if (!map.get(t.id).pred.includes(p)) map.get(t.id).pred.push(p);
+    });
+  });
+  const indeg = new Map(), order = [];
+  map.forEach((t) => indeg.set(t.id, t.pred.length));
+  const queue = [...map.values()].filter((t) => t.pred.length === 0).map((t) => t.id);
+  while (queue.length) {
+    const id = queue.shift(); order.push(id);
+    map.forEach((t) => { if (t.pred.includes(id)) { indeg.set(t.id, indeg.get(t.id) - 1); if (indeg.get(t.id) === 0) queue.push(t.id); } });
+  }
+  if (order.length < map.size) { err.push("Задачи зависят друг от друга по кругу: проверь столбец «После задач»."); return { err, list: [], total: 0, order: [] }; }
+  order.forEach((id) => { const t = map.get(id); t.es = Math.max(0, ...t.pred.map((p) => map.get(p).ef)); t.ef = t.es + t.w; });
+  const total = Math.max(0, ...[...map.values()].map((t) => t.ef));
+  order.slice().reverse().forEach((id) => {
+    const t = map.get(id), succ = [...map.values()].filter((s) => s.pred.includes(id));
+    t.lf = succ.length ? Math.min(...succ.map((s) => s.ls)) : total; t.ls = t.lf - t.w; t.slack = Math.round((t.ls - t.es) * 100) / 100; t.crit = t.slack === 0 && t.w > 0;
+  });
+  return { err, list: tasks.map((t) => map.get(t.id)), total, order, map };
+}
+function readiness(r){
+  const pct = Math.round((r.reduce((s, v) => s + v, 0) / r.length - 1) / 4 * 100);
+  const label = pct >= 70 ? "готовы к внедрению" : pct >= 45 ? "начинать с пилота" : "сначала навести порядок";
+  return { pct, label, cls: pct >= 70 ? "ok" : pct >= 45 ? "warn" : "bad" };
+}
+const READY_ADV = [
+  "Процесс не описан: в план добавлена задача «Описание процесса „как есть“».",
+  "Данные разрознены: в план добавлена задача «Очистка и сведение данных».",
+  "Навыки слабые: обучение длиннее на неделю, добавлены наставники на местах.",
+  "У процесса нет владельца: в план добавлена задача «Назначение владельца процесса».",
+  "Руководитель не вовлечён: в план добавлена задача «Защита проекта у руководителя».",
+  "Нет времени и бюджета: пилот длиннее на неделю, это главный риск срыва срока."
+];
+function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function simulate(c, readyPct){
+  const N = 2000, rnd = mulberry(20261201), hi = 1.1 + (1 - readyPct / 100) * 0.6, res = new Array(N);
+  const tasks = c.order.map((id) => c.map.get(id)), idx = new Map(tasks.map((t, i) => [t.id, i])), ef = new Float64Array(tasks.length);
+  for (let n = 0; n < N; n++) {
+    let total = 0;
+    for (let i = 0; i < tasks.length; i++) {
+      const t = tasks[i], a = t.w * 0.75, m = t.w, b = t.w * hi, u = rnd(), fc = (m - a) / (b - a || 1);
+      const d = b === a ? m : u < fc ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m));
+      let es = 0; for (const p of t.pred) { const v = ef[idx.get(p)]; if (v > es) es = v; }
+      ef[i] = es + d; if (ef[i] > total) total = ef[i];
+    }
+    res[n] = total;
+  }
+  res.sort((x, y) => x - y);
+  const q = (p) => res[Math.min(N - 1, Math.floor(p * N))];
+  return { res, p50: Math.ceil(q(0.5) - 1e-9), p80: Math.ceil(q(0.8) - 1e-9), pPlan: Math.round(res.filter((v) => v <= c.total + 1e-9).length / N * 100), min: res[0], max: res[N - 1] };
+}
+function heroOf(c){
+  const crit = c.list.filter((t) => t.crit), critW = crit.reduce((s, t) => s + t.w, 0), mineT = crit.filter((t) => t.role === 0), mine = mineT.reduce((s, t) => s + t.w, 0);
+  const pct = critW ? Math.round(mine / critW * 100) : 0;
+  let label, text, cls;
+  if (pct > 50) { label = "Герой"; cls = "bad"; text = "Больше половины критического пути лежит на тебе. Любая твоя задержка или болезнь сдвигает весь проект."; }
+  else if (pct >= 20) { label = "Лидер"; cls = "ok"; text = "Ты держишь ключевые решения, а исполнение распределено. Поставь контрольные точки на задачах, которые ведут другие."; }
+  else { label = "Наблюдатель"; cls = "warn"; text = "Критический путь почти целиком у других. Назначь себе контрольные точки по каждой критической задаче, иначе о задержке узнаешь последним."; }
+  let adv = "";
+  if (pct > 50) {
+    const sorted = mineT.slice().sort((a, b) => b.w - a.w); let left = mine; const give = [];
+    for (const t of sorted) { if (left / critW <= 0.5) break; give.push(t); left -= t.w; }
+    adv = "Чтобы выйти из роли героя, передай команде или раздели с наставником " + (give.length === 1 ? "задачу " : "задачи ") + give.map((t) => t.id + " «" + t.name + "»").join(", ") + ": индекс упадёт до " + Math.round(left / critW * 100) + " %. Себе оставь постановку цели и приёмку результата.";
+  }
+  return { pct, label, text, cls, adv, critW, mine };
+}
+function beckhard(g){
+  const [d, v, f, r] = g, drive = Math.cbrt(d * v * f), gap = Math.round((drive - r) * 10) / 10;
+  const names = ["недовольство текущим порядком", "образ будущего", "первые шаги"], weak = [d, v, f].indexOf(Math.min(d, v, f));
+  const fix = ["Покажи людям цену текущего порядка: сколько часов и ошибок он стоит им самим.", "Покажи результат на одном экране: как будет выглядеть работа после внедрения.", "Дай простой первый шаг на завтра: что сделать и к кому идти с вопросом."][weak];
+  let label, cls, text;
+  if (gap > 0.3) { label = "Изменение пойдёт"; cls = "ok"; text = "Движущие силы сильнее сопротивления. Слабее всего " + names[weak] + ". " + fix; }
+  else if (gap >= -0.3) { label = "На грани"; cls = "warn"; text = "Силы равны: проект может забуксовать после запуска. Усиль самое слабое — " + names[weak] + ". " + fix; }
+  else { label = "Сопротивление сильнее"; cls = "bad"; text = "Люди теряют больше, чем получают. Сначала снизь цену изменений: убери двойной ввод, дай время на освоение. Затем усиль самое слабое — " + names[weak] + ". " + fix; }
+  return { drive: Math.round(drive * 10) / 10, r, gap, label, cls, text };
+}
+function raciOf(c){
+  return c.list.map((t) => {
+    const row = ["", "", "", ""]; const nm = t.name.toLowerCase();
+    if (t.role === 0) row[0] = "A/R"; else { row[t.role] = "R"; row[0] = "A"; }
+    if (t.role === 2 && /согласов|защит|назнач/.test(nm)) { row[2] = "A/R"; row[0] = "C"; }
+    if (!row[2]) row[2] = /цель|пилот|запуск|тираж|структур|критери|форм|сценар|воронк|способ/.test(nm) ? "C" : (t.crit ? "I" : "");
+    if (!row[1]) row[1] = /обуч|инструкц|запуск|тираж|цель/.test(nm) ? "I" : (t.role === 3 ? "C" : "");
+    return { id: t.id, name: t.name, row };
+  });
+}
+function commOf(c){
+  const key = (k) => c.list.find((t) => t.k === k), d = (w) => ruDate(addWeeks(state.start, w));
+  const G = key("G"), P = key("P"), B = key("B"), rows = [];
+  rows.push(["Руководитель и заказчик", "Цель, срок с запасом и эффект в рублях; решение о старте", G ? "до " + d(G.ef) : d(Math.round(c.total * 0.1)), "встреча 20 минут и паспорт проекта"]);
+  rows.push(["Команда проекта", "Статус задач критического пути и что мешает", "каждую неделю", "15 минут и доска задач"]);
+  if (c.list.some((t) => t.role === 3)) rows.push(["Подрядчик", "Требования, срок сдачи и порядок приёмки", B ? "до " + d(B.es) : "до начала работ", "письменно"]);
+  rows.push(["Сотрудники участка", "Что изменится в их работе, зачем это им и куда идти с вопросом", P ? "до " + d(P.es) : d(Math.round(c.total * 0.6)), "короткая встреча и инструкция на одну страницу"]);
+  rows.push(["Все участники", "Итог: что получилось в часах и рублях, что дальше", d(c.total), "сообщение и отчёт"]);
+  return rows;
+}
+function risksOf(c, hero, rd, mc, bk){
+  const rules = [
+    [/согласов|утвержд|защит/i, "Согласование затянется", "Назначить срок ответа и одного человека, который принимает решение"],
+    [/обуч|инструкц|регламент|наставник/i, "Сотрудники не примут новый порядок работы", "Показать выгоду на их задачах, собрать вопросы после первой недели"],
+    [/пилот|тест|проверк/i, "Пилот выявит доработки, которых нет в плане", "Заложить время на доработки до запуска"],
+    [/данн|баз|перенос|истори|сверк|инвентар/i, "Данные окажутся неполными или с ошибками", "Проверить выборку до переноса, назначить ответственного за качество"],
+    [/настройк|шаблон|карточк|сборк/i, "Подрядчик или поставщик сорвёт срок", "Зафиксировать срок письменно, иметь запасной вариант"],
+    [/стажир|оффер|отклик|собеседов/i, "Не окажется подходящих вакансий в нужный момент", "Начать отклики раньше и вести их воронку"],
+    [/вкр|защит|курс/i, "Учебная нагрузка съест время проекта", "Тайм-блоки в календаре и промежуточные сдачи"]
+  ];
+  const out = [], seen = new Set();
+  c.list.filter((t) => t.crit).sort((a, b) => b.w - a.w).forEach((t) => {
+    const r = rules.find((x) => x[0].test(t.name)), txt = r ? r[1] : "Задержка задачи сдвинет финиш проекта";
+    if (seen.has(txt)) return; seen.add(txt);
+    out.push({ id: t.id, risk: txt + " — «" + t.name + "»", act: r ? r[2] : "Поставить контрольную точку на середине срока" });
+  });
+  const extra = [];
+  if (mc.pPlan < 50) extra.push({ id: "%", risk: "Срок по плану слишком оптимистичен: вероятность уложиться " + mc.pPlan + " %", act: "Называть заказчику срок с запасом: " + wk(mc.p80) });
+  if (hero.pct > 50) extra.push({ id: "!", risk: "Менеджер перегружен: индекс героя " + hero.pct + " %", act: "Передать часть критических задач команде" });
+  if (bk.gap < -0.3) extra.push({ id: "R", risk: "Сопротивление людей сильнее движущих сил", act: "Снизить цену изменений и показать выгоду до запуска" });
+  if (state.ready[5] < 3) extra.push({ id: "₽", risk: "Нет выделенного времени и бюджета", act: "Согласовать с руководителем часы людей на проект" });
+  if (rd.pct < 45) extra.push({ id: "0", risk: "Подразделение не готово к цифровизации: " + rd.pct + " %", act: "Начать с описания процесса и владельца, а не с инструмента" });
+  return extra.concat(out).slice(0, 9);
+}
+
+/* ================= отрисовка ================= */
+function renderChips(){
+  const box = $("chips"); box.replaceChildren();
+  PRESETS.forEach((p) => { const b = el("button", "chip", p.chip); b.type = "button"; b.setAttribute("aria-pressed", String(p.key === activeKey)); b.addEventListener("click", () => loadPreset(p.key)); box.append(b); });
+}
+function renderSliders(boxId, defs, arr, onChange){
+  const box = $(boxId); box.replaceChildren();
+  defs.forEach((d, i) => {
+    const w = el("div", "sl"), q = el("label", "q", d[0]), inp = el("input"), val = el("div", "val", String(arr[i])), ends = el("div", "ends");
+    inp.type = "range"; inp.min = 1; inp.max = 5; inp.step = 1; inp.value = arr[i]; inp.id = boxId + "-" + i; q.htmlFor = inp.id;
+    inp.addEventListener("input", () => { arr[i] = Number(inp.value); val.textContent = inp.value; onChange(); });
+    ends.append(el("span", null, "1 — " + d[1]), el("span", null, "5 — " + d[2])); w.append(q, inp, val, ends); box.append(w);
+  });
+}
+function renderRadar(r){
+  const svg = $("radar"); svg.replaceChildren(); const W = 360, H = 250, cx = 180, cy = 128, R = 88, n = r.length;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v / 5, cy + Math.sin(a) * R * v / 5]; };
+  for (let lv = 1; lv <= 5; lv++) svg.append(svgEl("polygon", { points: r.map((_, i) => pt(i, lv).join(",")).join(" "), fill: "none", stroke: "var(--line)", "stroke-width": 1 }));
+  r.forEach((_, i) => { const p = pt(i, 5), l = pt(i, 6.3); svg.append(svgEl("line", { x1: cx, y1: cy, x2: p[0], y2: p[1], stroke: "var(--line)", "stroke-width": 1 }));
+    svg.append(svgEl("text", { x: l[0], y: l[1] + 4, "font-size": 12, fill: r[i] < 3 ? "var(--accent)" : "var(--muted)", "font-weight": r[i] < 3 ? 700 : 400, "text-anchor": Math.abs(l[0] - cx) < 8 ? "middle" : l[0] > cx ? "start" : "end" }, READY_SHORT[i])); });
+  svg.append(svgEl("polygon", { points: r.map((v, i) => pt(i, v).join(",")).join(" "), fill: "var(--accent)", "fill-opacity": 0.22, stroke: "var(--accent)", "stroke-width": 2 }));
+  r.forEach((v, i) => { const p = pt(i, v); svg.append(svgEl("circle", { cx: p[0], cy: p[1], r: 3.5, fill: "var(--accent)" })); });
+}
+function renderRows(){
+  const body = $("rows"); body.replaceChildren();
+  state.tasks.forEach((t, i) => {
+    const tr = el("tr"); tr.dataset.id = t.id; tr.append(el("td", "id", t.id));
+    const mk = (type, val, key, lab, num) => { const td = el("td"), inp = el("input"); inp.type = type; inp.value = val; inp.id = "t-" + key + "-" + t.id; inp.setAttribute("aria-label", lab + " " + t.id); if (num) { inp.min = 0; inp.step = 1; }
+      inp.addEventListener("input", () => { state.tasks[i][key] = num ? Number(inp.value) : inp.value; recompute(); }); td.append(inp); return td; };
+    tr.append(mk("text", t.name, "name", "Название задачи"), mk("number", t.w, "w", "Недель, задача", true), mk("text", t.pred, "pred", "Предшественники задачи"));
+    const tdR = el("td"), sel = el("select"); sel.id = "t-role-" + t.id; sel.setAttribute("aria-label", "Кто отвечает за задачу " + t.id);
+    ROLES.forEach((r, k) => { const o = el("option", null, r); o.value = k; if (k === t.role) o.selected = true; sel.append(o); });
+    sel.addEventListener("change", () => { state.tasks[i].role = Number(sel.value); recompute(); }); tdR.append(sel); tr.append(tdR);
+    ["es", "ef", "sl"].forEach((k) => { const td = el("td", "n"); td.dataset.k = k; tr.append(td); });
+    const tdX = el("td"), x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Удалить задачу " + t.id);
+    x.addEventListener("click", () => { state.tasks.splice(i, 1); renderRows(); recompute(); }); tdX.append(x); tr.append(tdX); body.append(tr);
+  });
+}
+function renderGantt(c){
+  const svg = $("gantt"); svg.replaceChildren();
+  const W = 1060, LW = 310, RH = 28, top = 30, n = c.list.length, total = Math.max(1, c.total), H = top + n * RH + 8;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", W); svg.style.minWidth = "640px";
+  const sc = (W - LW - 14) / total, step = total <= 12 ? 1 : total <= 30 ? 2 : total <= 60 ? 4 : 8;
+  for (let w = 0; w <= total; w += step) { const x = LW + w * sc; svg.append(svgEl("line", { x1: x, y1: top - 4, x2: x, y2: H - 4, stroke: "var(--line)", "stroke-width": 1 })); svg.append(svgEl("text", { x: x, y: 14, "font-size": 11, fill: "var(--muted)", "text-anchor": "middle" }, String(w))); }
+  svg.append(svgEl("text", { x: 0, y: 14, "font-size": 11, fill: "var(--muted)" }, "недели от старта"));
+  c.list.forEach((t, i) => {
+    const y = top + i * RH, nm = t.name.length > 36 ? t.name.slice(0, 35) + "…" : t.name;
+    svg.append(svgEl("text", { x: 0, y: y + 18, "font-size": 13, "font-weight": 700, fill: t.crit ? "var(--accent)" : "var(--ink)" }, t.id));
+    svg.append(svgEl("text", { x: 24, y: y + 18, "font-size": 13, fill: "var(--ink)" }, nm));
+    if (t.slack > 0) svg.append(svgEl("line", { x1: LW + t.ef * sc, y1: y + 14, x2: LW + t.lf * sc, y2: y + 14, stroke: "var(--slate)", "stroke-width": 2, "stroke-dasharray": "3 3" }));
+    svg.append(svgEl("rect", { x: LW + t.es * sc, y: y + 5, width: Math.max(2, t.w * sc), height: 18, rx: 2, fill: t.crit ? "var(--accent)" : "var(--slate)" }));
+  });
+}
+function renderHist(c, mc){
+  const svg = $("hist"); svg.replaceChildren(); const W = 1060, H = 190, L = 10, Rr = 10, top = 34, bot = 28;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", W); svg.style.minWidth = "560px";
+  const lo = Math.floor(Math.min(mc.min, c.total)) , hi = Math.ceil(mc.max) + 1, span = Math.max(1, hi - lo), nb = 24, bw = span / nb, bins = new Array(nb).fill(0);
+  mc.res.forEach((v) => { bins[Math.min(nb - 1, Math.floor((v - lo) / bw))]++; });
+  const mx = Math.max(...bins), x = (w) => L + (w - lo) / (nb * bw) * (W - L - Rr), ph = H - top - bot;
+  bins.forEach((b, i) => { const x0 = x(lo + i * bw), x1 = x(lo + (i + 1) * bw), h = b / mx * ph; svg.append(svgEl("rect", { x: x0 + 1, y: top + ph - h, width: Math.max(1, x1 - x0 - 2), height: h, fill: "var(--slate)", opacity: lo + i * bw >= mc.p80 ? 0.35 : 0.8 })); });
+  svg.append(svgEl("line", { x1: L, y1: top + ph, x2: W - Rr, y2: top + ph, stroke: "var(--line)" }));
+  const tick = Math.max(1, Math.ceil(span / 12));
+  for (let w = lo; w <= hi; w += tick) svg.append(svgEl("text", { x: x(w), y: H - 8, "font-size": 11, fill: "var(--muted)", "text-anchor": w === lo ? "start" : w + tick > hi ? "end" : "middle" }, String(w)));
+  svg.append(svgEl("text", { x: W - Rr, y: 12, "font-size": 11, fill: "var(--muted)", "text-anchor": "end" }, "срок проекта, недель от старта"));
+  [[c.total, "план " + c.total, "var(--accent)", 12], [mc.p80, "с запасом " + mc.p80, "var(--ink)", 26]].forEach((m) => {
+    svg.append(svgEl("line", { x1: x(m[0]), y1: m[3] + 4, x2: x(m[0]), y2: top + ph, stroke: m[2], "stroke-width": 2, "stroke-dasharray": m[2] === "var(--ink)" ? "4 3" : "" }));
+    svg.append(svgEl("text", { x: x(m[0]) + 5, y: m[3], "font-size": 12, "font-weight": 700, fill: m[2] }, m[1]));
+  });
+}
+function renderCash(c, weekM, cost){
+  const svg = $("cash"); svg.replaceChildren(); const W = 1060, H = 200, L = 70, Rr = 16, top = 16, bot = 28;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", W); svg.style.minWidth = "560px";
+  if (!(weekM > 0)) { svg.append(svgEl("text", { x: 0, y: 24, "font-size": 14, fill: "var(--muted)" }, "Задай экономию времени и стоимость часа — появится график накопленного эффекта.")); svg.setAttribute("viewBox", "0 0 " + W + " 36"); return; }
+  const T0 = c.total, span = T0 + 52, vEnd = -cost + weekM * 52, vMin = Math.min(0, -cost), vMax = Math.max(vEnd, cost * 0.2, 1);
+  const x = (w) => L + w / span * (W - L - Rr), y = (v) => top + (vMax - v) / (vMax - vMin) * (H - top - bot);
+  svg.append(svgEl("line", { x1: L, y1: y(0), x2: W - Rr, y2: y(0), stroke: "var(--line)", "stroke-width": 1 }));
+  svg.append(svgEl("rect", { x: x(0), y: top, width: x(T0) - x(0), height: H - top - bot, fill: "var(--slate)", opacity: 0.08 }));
+  svg.append(svgEl("text", { x: x(0) + 6, y: top + 14, "font-size": 11, fill: "var(--muted)" }, "внедрение"));
+  svg.append(svgEl("polyline", { points: [[0, 0], [T0, -cost], [span, vEnd]].map((p) => x(p[0]) + "," + y(p[1])).join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": 2.5 }));
+  [[vMax, fmt(vMax) + " ₽"], [0, "0"], [vMin, fmt(vMin) + " ₽"]].forEach((t) => { if (t[0] === 0 && (vMin === 0)) return; svg.append(svgEl("text", { x: L - 6, y: y(t[0]) + 4, "font-size": 11, fill: "var(--muted)", "text-anchor": "end" }, t[1])); });
+  if (cost > 0) { const be = T0 + cost / weekM; if (be <= span) { svg.append(svgEl("circle", { cx: x(be), cy: y(0), r: 5, fill: "var(--ok)" })); svg.append(svgEl("text", { x: x(be) - 8, y: y(0) - 12, "text-anchor": "end", "font-size": 12, "font-weight": 700, fill: "var(--ok)" }, "окупился: неделя " + Math.ceil(be))); } }
+  svg.append(svgEl("circle", { cx: x(span), cy: y(vEnd), r: 4, fill: "var(--accent)" }));
+  [0, T0, span].forEach((w) => svg.append(svgEl("text", { x: x(w), y: H - 8, "font-size": 11, fill: "var(--muted)", "text-anchor": w === 0 ? "start" : w === span ? "end" : "middle" }, w === 0 ? "старт" : w === T0 ? "запуск, нед. " + T0 : "год после запуска")));
+}
+function table(id, head, rows, cls){
+  const t = $(id); t.replaceChildren(); const th = el("tr"); head.forEach((h, i) => th.append(el("th", cls && i >= cls ? "c" : null, h))); const thead = el("thead"); thead.append(th); t.append(thead);
+  const tb = el("tbody"); rows.forEach((r) => { const tr = el("tr"); r.forEach((v, i) => tr.append(el("td", cls && i >= cls ? "c " + (String(v).includes("R") ? "R" : "") : null, v))); tb.append(tr); }); t.append(tb);
+}
+function recompute(){
+  const c = calc(state.tasks), pm = $("planMsg"); pm.hidden = !c.err.length; pm.textContent = c.err.join(" ");
+  const byId = new Map(c.list.map((t) => [t.id, t]));
+  document.querySelectorAll("#rows tr").forEach((tr) => {
+    const t = byId.get(tr.dataset.id); tr.classList.toggle("crit", !!(t && t.crit));
+    tr.querySelectorAll("td.n").forEach((td) => { td.replaceChildren(); if (!t) return;
+      if (td.dataset.k === "es") td.textContent = ruDate(addWeeks(state.start, t.es)); else if (td.dataset.k === "ef") td.textContent = ruDate(addWeeks(state.start, t.ef));
+      else td.append(el("span", "pill " + (t.crit ? "crit" : "free"), t.crit ? "0 · крит." : t.slack + " нед.")); });
+  });
+  const rd = readiness(state.ready), hero = heroOf(c), bk = beckhard(state.chg);
+  const mc = c.list.length ? simulate(c, rd.pct) : { res: [0], p50: 0, p80: 0, pPlan: 0, min: 0, max: 1 };
+  last = { c, rd, hero, bk, mc };
+  renderGantt(c); renderHist(c, mc); renderRadar(state.ready);
+  /* готовность */
+  $("readyBig").textContent = rd.pct + " %"; $("readyBig").style.color = "var(--" + rd.cls + ")"; $("readyLabel").textContent = rd.label;
+  const adv = $("readyAdv"); adv.replaceChildren(); const lows = state.ready.map((v, i) => v < 3 ? i : -1).filter((i) => i >= 0);
+  if (!lows.length) adv.append(el("li", null, "Слабых мест нет: план строится без дополнительных задач."));
+  lows.forEach((i) => adv.append(el("li", null, READY_ADV[i])));
+  /* паспорт */
+  $("pName").textContent = state.idea || "Без названия"; $("pStart").textContent = "старт " + ruDate(addWeeks(state.start, 0));
+  $("pReady").textContent = rd.pct + " %"; $("pReadyS").textContent = rd.label;
+  $("pWeeks").textContent = c.total + " нед."; $("pFinish").textContent = "финиш " + ruDate(addWeeks(state.start, c.total));
+  $("pP80").textContent = mc.p80 + " нед."; $("pP80S").textContent = "финиш " + ruDate(addWeeks(state.start, mc.p80));
+  $("pHero").textContent = hero.pct + " %"; $("pHeroS").textContent = hero.label.toLowerCase();
+  $("pChg").textContent = (bk.gap > 0 ? "+" : "") + String(bk.gap).replace("-", "−").replace(".", ","); $("pChgS").textContent = bk.label.toLowerCase();
+  /* прогноз */
+  $("mcP").textContent = mc.pPlan + " %"; $("mc50").textContent = mc.p50 + " нед."; $("mc50S").textContent = "в половине случаев, к " + ruDate(addWeeks(state.start, mc.p50));
+  $("mc80").textContent = mc.p80 + " нед."; $("mc80S").textContent = "в 8 случаях из 10, к " + ruDate(addWeeks(state.start, mc.p80)); $("mcBuf").textContent = "+" + Math.max(0, mc.p80 - c.total) + " нед.";
+  /* команда */
+  $("heroBig").textContent = hero.pct + " %"; $("heroBig").style.color = "var(--" + hero.cls + ")"; $("heroLabel").textContent = hero.label; $("heroText").textContent = hero.text;
+  $("heroAdv").hidden = !hero.adv; $("heroAdv").textContent = hero.adv;
+  const load = $("load"); load.replaceChildren(); const sumAll = c.list.reduce((s, t) => s + t.w, 0) || 1;
+  ROLES.forEach((r, k) => { const all = c.list.filter((t) => t.role === k).reduce((s, t) => s + t.w, 0), cr = c.list.filter((t) => t.role === k && t.crit).reduce((s, t) => s + t.w, 0);
+    const row = el("div", "bar"), tr = el("div", "track"), f1 = el("div", "fill c"), f2 = el("div", "fill"); f1.style.width = (cr / sumAll * 100) + "%"; f2.style.width = ((all - cr) / sumAll * 100) + "%"; tr.append(f1, f2);
+    row.append(el("div", null, r), tr, el("div", "val", all + " нед., крит. " + cr)); load.append(row); });
+  table("raci", ["ID", "Задача"].concat(ROLES), raciOf(c).map((r) => [r.id, r.name].concat(r.row)), 2);
+  $("chgBig").textContent = String(bk.drive).replace(".", ",") + " против " + bk.r; $("chgBig").style.fontSize = "30px"; $("chgBig").style.color = "var(--" + bk.cls + ")"; $("chgLabel").textContent = bk.label; $("chgText").textContent = bk.text;
+  table("comm", ["Кому", "Что сообщаю", "Когда", "Как"], commOf(c));
+  /* результат */
+  const e = state.eff, weekH = (Number(e.people) || 0) * (Number(e.hours) || 0), weekM = weekH * (Number(e.rate) || 0), cost = Number(e.cost) || 0;
+  $("rHours").textContent = fmt(weekH * 48); $("rMoney").textContent = fmt(weekM * 48);
+  let payTxt = "—", payS = "задай экономию и затраты";
+  if (weekM > 0 && cost > 0) { const w = Math.ceil(cost / weekM); payTxt = w + " нед."; payS = "после запуска, к " + ruDate(addWeeks(state.start, c.total + w)); }
+  else if (weekM > 0) { payTxt = "сразу"; payS = "затрат на внедрение нет"; }
+  $("rPay").textContent = payTxt; $("rPayS").textContent = payS; $("pPay").textContent = payTxt; $("pPayS").textContent = weekM > 0 ? fmt(weekM * 48) + " ₽ в год" : "эффект не задан";
+  renderCash(c, weekM, cost);
+  const rb = $("risks"); rb.replaceChildren();
+  risksOf(c, hero, rd, mc, bk).forEach((r) => { const d = el("div", "risk"); d.append(el("b", null, r.id), el("div", null, r.risk), el("span"), el("div", "do", "Что делать: " + r.act)); rb.append(d); });
+  try { localStorage.setItem("provodnik-v2", JSON.stringify({ state, activeKey })); } catch (err) {}
+}
+function renderAll(){
+  renderChips(); $("idea").value = state.idea; $("start").value = state.start; $("type").value = state.type; $("scale").value = state.scale;
+  $("ePeople").value = state.eff.people; $("eHours").value = state.eff.hours; $("eRate").value = state.eff.rate; $("eCost").value = state.eff.cost;
+  renderSliders("ready", READY, state.ready, recompute); renderSliders("chg", CHG, state.chg, recompute); renderRows(); recompute();
+}
+function loadPreset(key){
+  const p = PRESETS.find((x) => x.key === key); activeKey = key; undo = null; $("btnUndo").hidden = true; $("ideaMsg").hidden = true;
+  state = { idea: p.idea, start: p.start || today(), type: p.type, scale: p.scale, ready: p.ready.slice(), chg: p.chg.slice(), eff: Object.assign({}, p.eff),
+    tasks: p.tasks ? p.tasks.map((r) => ({ id: r[0], name: r[1], w: r[2], pred: r[3], role: r[4] })) : generate(p.type, p.scale, p.ready) };
+  renderAll();
+}
+
+/* ================= выгрузка ================= */
+function passportText(){
+  const { c, rd, hero, bk, mc } = last, L = [];
+  L.push("ПАСПОРТ ПРОЕКТА: " + state.idea);
+  L.push("Тип решения: " + TYPES[state.type].name + ". Масштаб: " + ["один участок", "отдел", "вся компания"][state.scale] + ".");
+  L.push("Старт " + ruDate(addWeeks(state.start, 0)) + ". Срок по плану " + wk(c.total) + ", финиш " + ruDate(addWeeks(state.start, c.total)) + ".");
+  L.push("Прогноз: вероятность уложиться в план " + mc.pPlan + " %; срок с запасом " + wk(mc.p80) + ", финиш " + ruDate(addWeeks(state.start, mc.p80)) + ".");
+  L.push("Готовность подразделения: " + rd.pct + " % (" + rd.label + "). " + READY_SHORT.map((n, i) => n + " " + state.ready[i]).join(", ") + ".");
+  L.push("Критический путь: " + c.list.filter((t) => t.crit).sort((a, b) => a.es - b.es).map((t) => t.id + " " + t.name).join(" → ") + ".");
+  L.push("Индекс героя: " + hero.pct + " % (" + hero.label.toLowerCase() + ")." + (hero.adv ? " " + hero.adv : ""));
+  L.push("Готовность людей к изменению (D × V × F против R): " + bk.drive + " против " + bk.r + " — " + bk.label.toLowerCase() + ".");
+  L.push("Эффект: " + $("rHours").textContent + " ч и " + $("rMoney").textContent + " ₽ в год; окупаемость: " + $("rPay").textContent + ".");
+  L.push("", "ЗАДАЧИ (ID; задача; недель; после; отвечает; резерв)");
+  c.list.forEach((t) => L.push(t.id + "; " + t.name + "; " + t.w + "; " + (t.pred.join(",") || "—") + "; " + ROLES[t.role] + "; " + (t.crit ? "критическая" : t.slack + " нед.")));
+  L.push("", "RACI (ID; " + ROLES.join("; ") + ")"); raciOf(c).forEach((r) => L.push(r.id + "; " + r.row.map((v) => v || "—").join("; ")));
+  L.push("", "ПЛАН КОММУНИКАЦИЙ (кому; что; когда; как)"); commOf(c).forEach((r) => L.push(r.join("; ")));
+  L.push("", "РИСКИ"); risksOf(c, hero, rd, mc, bk).forEach((r) => L.push("- " + r.risk + ". Что делать: " + r.act + "."));
+  return L.join("\n");
+}
+function promptText(){
+  return "Ты — опытный руководитель проектов цифровизации в малом и среднем бизнесе. Ниже паспорт проекта: расчёт критического пути, прогноз срока, готовность подразделения, нагрузка на менеджера и риски.\n\n" + passportText() +
+    "\n\nНе меняй посчитанные числа и не придумывай данных, которых нет. Сделай три вещи: 1) дополни реестр рисков пятью рисками, которых в нём нет, — риск, вероятность, влияние, мера; 2) для каждой аудитории из плана коммуникаций напиши одно сообщение на три предложения; 3) назови три контрольные точки с датами и признаком «готово». Пиши кратко, по-русски, без вступления.";
+}
+function note(text){ const m = $("resMsg"); m.hidden = false; m.textContent = text; }
+function download(name, text, mime){
+  try { const a = document.createElement("a"), url = URL.createObjectURL(new Blob(["﻿" + text], { type: mime })); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); note("Файл «" + name + "» сохранён в загрузки."); }
+  catch (e) { $("copyBox").hidden = false; $("copyBox").textContent = text; note("Браузер не дал сохранить файл. Текст показан ниже: выдели и скопируй."); }
+}
+function copy(text, okMsg){
+  const fail = () => { $("copyBox").hidden = false; $("copyBox").textContent = text; note("Браузер не дал скопировать автоматически. Выдели текст ниже и скопируй вручную."); };
+  try { navigator.clipboard.writeText(text).then(() => { $("copyBox").hidden = true; note(okMsg); }, fail); } catch (e) { fail(); }
+}
+
+/* ================= события ================= */
+Object.keys(TYPES).forEach((k) => { const o = el("option", null, TYPES[k].name); o.value = k; $("type").append(o); });
+$("idea").addEventListener("input", () => { state.idea = $("idea").value; recompute(); });
+$("start").addEventListener("input", () => { state.start = $("start").value || today(); recompute(); });
+$("type").addEventListener("change", () => { state.type = $("type").value; recompute(); });
+$("scale").addEventListener("change", () => { state.scale = Number($("scale").value); recompute(); });
+[["ePeople","people"],["eHours","hours"],["eRate","rate"],["eCost","cost"]].forEach(([id, k]) => $(id).addEventListener("input", () => { state.eff[k] = Number($(id).value) || 0; recompute(); }));
+$("btnGen").addEventListener("click", () => {
+  undo = state.tasks.map((t) => Object.assign({}, t)); state.tasks = generate(state.type, state.scale, state.ready); activeKey = "";
+  const lows = state.ready.filter((v) => v < 3).length, m = $("ideaMsg"); m.hidden = false;
+  m.textContent = "План собран: " + state.tasks.length + " " + plural(state.tasks.length, "задача", "задачи", "задач") + " под тип «" + TYPES[state.type].name + "»" + (lows ? ", из них добавлено из-за слабых мест готовности: " + state.tasks.filter((t) => /^X/.test(t.k)).length : "") + ". Проверь сроки и ответственных на шаге 02.";
+  $("btnUndo").hidden = false; renderChips(); renderRows(); recompute();
+});
+$("btnUndo").addEventListener("click", () => { if (!undo) return; state.tasks = undo; undo = null; $("btnUndo").hidden = true; $("ideaMsg").hidden = true; renderRows(); recompute(); });
+$("btnAdd").addEventListener("click", () => {
+  const used = new Set(state.tasks.map((t) => t.id)); let id = "";
+  for (let i = 0; i < 26; i++) { const ch = String.fromCharCode(65 + i); if (!used.has(ch)) { id = ch; break; } }
+  if (!id) { const m = $("planMsg"); m.hidden = false; m.textContent = "В плане уже 26 задач. Объедини мелкие задачи в этапы."; return; }
+  const lastT = state.tasks[state.tasks.length - 1]; state.tasks.push({ id, name: "Новая задача", w: 1, pred: lastT ? lastT.id : "", role: 1 }); renderRows(); recompute();
+});
+$("btnTxt").addEventListener("click", () => download("Паспорт проекта.txt", passportText(), "text/plain;charset=utf-8"));
+$("btnCsv").addEventListener("click", () => { const c = last.c, q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+  download("План проекта.csv", ["ID;Задача;Недель;После задач;Отвечает;Старт;Финиш;Резерв, нед.;Критическая"].concat(c.list.map((t) => [t.id, q(t.name), t.w, q(t.pred.join(",")), q(ROLES[t.role]), ruDate(addWeeks(state.start, t.es)), ruDate(addWeeks(state.start, t.ef)), t.slack, t.crit ? "да" : "нет"].join(";"))).join("\r\n"), "text/csv;charset=utf-8"); });
+$("btnPrint").addEventListener("click", () => { try { window.print(); } catch (e) { note("Печать недоступна в этом окне. Открой страницу в обычном браузере."); } });
+$("btnPrompt").addEventListener("click", () => copy(promptText(), "Запрос скопирован. Открой GigaChat и вставь его в поле сообщения."));
+
+(function init(){
+  try { const s = JSON.parse(localStorage.getItem("provodnik-v2")); if (s && s.state && Array.isArray(s.state.tasks) && s.state.tasks.length && Array.isArray(s.state.ready) && TYPES[s.state.type]) { state = s.state; activeKey = s.activeKey || ""; renderAll(); return; } } catch (e) {}
+  loadPreset("base");
+})();
+</script>
+</body>
+</html>
