@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проводник проекта цифровизации</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one working sheet, four numbered stages (идея → план → команда → результат), project passport pinned on top */
+:root{
+  --bg:#f1f2f6; --surface:#ffffff; --ink:#1f2340; --muted:#5b6482; --line:#d9dce6;
+  --accent:#e4572e; --accent-soft:#fbe0d8; --slate:#3d4a6b; --ok:#1f8a5b; --warn:#b7791f; --bad:#c53030;
+  --display:"Golos Text",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --body:"Golos Text",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14172a; --surface:#1f2340; --ink:#eef0f7; --muted:#a4abc4; --line:#353b5e;
+    --accent:#ff7a52; --accent-soft:#4a2a24; --slate:#8f9bc0; --ok:#4fc38f; --warn:#e0b050; --bad:#ff7b7b;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14172a; --surface:#1f2340; --ink:#eef0f7; --muted:#a4abc4; --line:#353b5e;
+  --accent:#ff7a52; --accent-soft:#4a2a24; --slate:#8f9bc0; --ok:#4fc38f; --warn:#e0b050; --bad:#ff7b7b;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-family:var(--display);font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0;text-wrap:balance}
+.lead{color:var(--muted);max-width:65ch;margin:0}
+.formula{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-weight:600}
+.formula span.arrow{color:var(--accent)}
+h2{font-family:var(--display);font-size:22px;margin:0;text-wrap:balance}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.stage-head{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.num{font-family:var(--mono);font-weight:700;color:var(--accent);font-size:18px}
+.hint{color:var(--muted);font-size:14px;margin:0;max-width:70ch}
+.passport{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.tile{background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-family:var(--mono);font-weight:700;font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .s{font-size:12px;color:var(--muted)}
+.tile.hl{background:var(--ink)} .tile.hl .k,.tile.hl .s{color:var(--bg);opacity:.8} .tile.hl .v{color:var(--bg)}
+@media (max-width:760px){.passport{grid-template-columns:repeat(2,minmax(0,1fr))}.tile.hl{grid-column:1/-1}}
+label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-width:0;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:600;border-radius:4px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:9px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+button.x{padding:4px 9px;background:transparent;color:var(--muted);border-color:var(--line)}
+button[disabled]{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row > label{flex:1 1 160px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:500;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:860px}
+th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:6px 6px;border-bottom:1px solid var(--line)}
+td input,td select{padding:6px 8px;font-size:14px}
+td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.id{font-family:var(--mono);font-weight:700;width:34px}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.crit td.id{color:var(--accent)}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.pill.crit{background:var(--accent-soft);color:var(--accent)}
+.pill.free{background:var(--bg);color:var(--muted)}
+.msg{font-size:14px;border-left:3px solid var(--warn);padding:6px 10px;background:var(--bg)}
+.msg.bad{border-color:var(--bad)} .msg.ok{border-color:var(--ok)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 138px;gap:10px;align-items:center;font-size:14px}
+.bar .track{height:14px;background:var(--bg);border-radius:2px;overflow:hidden;display:flex}
+.bar .fill{background:var(--slate);height:100%}
+.bar .fill.c{background:var(--accent)}
+.bar .val{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;font-size:13px}
+.gauge{display:flex;flex-direction:column;gap:6px}
+.gauge .big{font-family:var(--mono);font-weight:700;font-size:44px;line-height:1}
+.risk{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.risk b{font-family:var(--mono);color:var(--accent)}
+.risk .do{color:var(--muted)}
+pre{white-space:pre-wrap;font-family:var(--body);font-size:14px;margin:0;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:12px;max-height:420px;overflow:auto}
+.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 6px}
+svg text{font-family:var(--body)}
+footer{color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:4px}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">ИИ-ассистент менеджера проектов цифровизации</div>
+    <h1>Проводник: от идеи к работающему процессу</h1>
+    <div class="formula"><span>идея</span><span class="arrow">→</span><span>план</span><span class="arrow">→</span><span>команда</span><span class="arrow">→</span><span>результат</span></div>
+    <p class="lead">Впиши идею цифрового улучшения. Ассистент разложит её на задачи, посчитает сроки и критический путь, покажет, не тянешь ли ты проект в одиночку, и переведёт результат в часы и рубли.</p>
+  </header>
+
+  <section class="passport" aria-label="Паспорт проекта">
+    <div class="tile hl"><div class="k">Паспорт проекта</div><div class="v" id="pName" style="font-family:var(--display);font-size:17px"></div><div class="s" id="pStart"></div></div>
+    <div class="tile"><div class="k">Срок</div><div class="v" id="pWeeks"></div><div class="s" id="pFinish"></div></div>
+    <div class="tile"><div class="k">Критический путь</div><div class="v" id="pCrit"></div><div class="s" id="pCritN"></div></div>
+    <div class="tile"><div class="k">Индекс героя</div><div class="v" id="pHero"></div><div class="s" id="pHeroS"></div></div>
+    <div class="tile"><div class="k">Окупаемость</div><div class="v" id="pPay"></div><div class="s" id="pPayS"></div></div>
+  </section>
+
+  <section class="stage" id="s-idea">
+    <div class="stage-head"><span class="num">01</span><h2>Идея</h2></div>
+    <p class="hint">Готовые примеры — учебные: три предложения из моей практики в отделе продаж и логистики и мой собственный план выхода на работу. Сроки и суммы в них оценочные, меняй под себя.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <label style="flex:3 1 320px">Что хотим оцифровать<input id="idea" type="text" maxlength="140" autocomplete="off"></label>
+      <label>Старт проекта<input id="start" type="date"></label>
+    </div>
+    <div class="row">
+      <button id="btnAI" class="accent" hidden>Разложить идею на задачи с ИИ</button>
+      <button id="btnTpl" class="ghost">Разложить по типовому шаблону</button>
+      <span class="tag" id="aiState">ИИ: проверяю доступ…</span>
+    </div>
+    <div class="msg" id="ideaMsg" hidden></div>
+  </section>
+
+  <section class="stage" id="s-plan">
+    <div class="stage-head"><span class="num">02</span><h2>План</h2></div>
+    <p class="hint">Для каждой задачи укажи длительность и от каких задач она зависит. Сроки считаются методом критического пути: задачи без резерва нельзя задерживать — сдвинется весь проект.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>ID</th><th style="min-width:260px">Задача</th><th style="width:84px">Недель</th><th style="width:110px">После задач</th><th style="width:160px">Кто отвечает</th><th>Старт</th><th>Финиш</th><th>Резерв</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="row"><button id="btnAdd" class="ghost">Добавить задачу</button></div>
+    <div class="msg bad" id="planMsg" hidden></div>
+    <div class="scroll"><svg id="gantt" role="img" aria-label="Диаграмма Ганта"></svg></div>
+    <p class="hint"><span class="pill crit">критический путь</span> <span class="pill free">есть резерв</span> — тонкая линия справа от полосы показывает, на сколько задачу можно сдвинуть.</p>
+  </section>
+
+  <section class="stage" id="s-team">
+    <div class="stage-head"><span class="num">03</span><h2>Команда</h2></div>
+    <p class="hint">Индекс героя — доля критического пути, которую менеджер закрывает сам. Герой тянет всё один и быстро выгорает; лидер оставляет себе решения и делегирует исполнение.</p>
+    <div class="split">
+      <div class="gauge">
+        <div class="big" id="heroBig"></div>
+        <div id="heroLabel" style="font-weight:700"></div>
+        <div class="hint" id="heroText"></div>
+      </div>
+      <div class="bars" id="load"></div>
+    </div>
+  </section>
+
+  <section class="stage" id="s-result">
+    <div class="stage-head"><span class="num">04</span><h2>Результат</h2></div>
+    <p class="hint">Эффект проекта считается в часах и рублях, а не в закрытых задачах.</p>
+    <div class="row">
+      <label>Сколько человек затронет<input id="ePeople" type="number" min="0" step="1"></label>
+      <label>Часов в неделю экономит каждому<input id="eHours" type="number" min="0" step="0.5"></label>
+      <label>Стоимость часа, ₽<input id="eRate" type="number" min="0" step="50"></label>
+      <label>Затраты на внедрение, ₽<input id="eCost" type="number" min="0" step="1000"></label>
+    </div>
+    <div class="passport" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="tile"><div class="k">Экономия времени</div><div class="v" id="rHours"></div><div class="s">часов в год (48 рабочих недель)</div></div>
+      <div class="tile"><div class="k">Эффект</div><div class="v" id="rMoney"></div><div class="s">рублей в год</div></div>
+      <div class="tile"><div class="k">Окупится</div><div class="v" id="rPay"></div><div class="s" id="rPayS"></div></div>
+    </div>
+    <div class="stage-head" style="margin-top:6px"><h2 style="font-size:18px">Реестр рисков</h2><span class="tag" id="riskSrc">по правилам, без ИИ</span></div>
+    <div id="risks"></div>
+    <div class="row">
+      <button id="btnRiskAI" class="accent" hidden>Спросить ИИ про риски и коммуникации</button>
+      <button id="btnCopy" class="ghost">Скопировать паспорт проекта</button>
+      <button id="btnPrompt" class="ghost">Скопировать запрос для ИИ-чата</button>
+      <a id="lnkGiga" href="https://giga.chat/" target="_blank" rel="noopener" style="align-self:center;color:var(--accent);font-weight:600">Открыть GigaChat</a>
+    </div>
+    <div class="msg ok" id="resMsg" hidden></div>
+    <pre id="aiOut" hidden></pre>
+    <pre id="copyBox" hidden></pre>
+  </section>
+
+  <footer>
+    <div>Автор — Артур Хлопкин, гр. 3691, СПбГЭТУ «ЛЭТИ». Цифровой инструмент к индивидуальному заданию «Личный бренд»: менеджер проектов цифровизации.</div>
+    <div>Расчёт сроков, индекс героя и окупаемость работают прямо в браузере, без входа и установки. Для работы с ИИ ассистент готовит запрос с посчитанными данными проекта: скопируй его и вставь в GigaChat или другой ИИ-чат.</div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const ROLES = ["Я, менеджер", "Команда", "Заказчик", "Подрядчик"];
+const EXAMPLES = [
+  { key:"base", chip:"База перевозчиков", idea:"Единая база транспортных компаний для отдела логистики", eff:{people:3,hours:2,rate:600,cost:60000}, tasks:[
+    ["A","Обследование: как сейчас выбирают перевозчика",1,"",0],
+    ["B","Сбор данных о перевозчиках из почты и Excel",3,"A",1],
+    ["C","Структура базы и карточка перевозчика",1,"A",0],
+    ["D","Согласование структуры с отделом логистики",1,"C",2],
+    ["E","Перенос и очистка данных",2,"B,D",1],
+    ["F","Пилот на реальных заявках",2,"E",1],
+    ["G","Обучение менеджеров",1,"F",0],
+    ["H","Запуск и замер эффекта",1,"G",0]]},
+  { key:"rating", chip:"Рейтинг перевозчиков", idea:"Рейтинг перевозчиков по критериям с весами", eff:{people:3,hours:1.5,rate:600,cost:90000}, tasks:[
+    ["A","Критерии и веса вместе с логистами",1,"",0],
+    ["B","История перевозок за год",2,"",1],
+    ["C","Формула рейтинга и проверка на истории",2,"A,B",0],
+    ["D","Согласование с руководителем отдела",1,"C",2],
+    ["E","Шаблон расчёта в учётной системе",2,"D",3],
+    ["F","Пилот: месяц работы по рейтингу",4,"E",1],
+    ["G","Корректировка весов по итогам пилота",1,"F",0],
+    ["H","Регламент выбора перевозчика",1,"G",0]]},
+  { key:"qr", chip:"QR-маркировка", idea:"QR-маркировка оборудования на складе", eff:{people:4,hours:1.5,rate:500,cost:75000}, tasks:[
+    ["A","Перечень оборудования и атрибутов",1,"",1],
+    ["B","Выбор способа маркировки и этикеток",1,"",0],
+    ["C","Карточки оборудования в учётной системе",2,"A",3],
+    ["D","Закупка принтера и этикеток",3,"B",2],
+    ["E","Печать и наклейка QR-кодов",2,"C,D",1],
+    ["F","Инструкция и обучение сотрудников",1,"E",0],
+    ["G","Инвентаризация по QR и замер времени",1,"F",0]]},
+  { key:"career", chip:"Мой план выхода на работу", idea:"Выход на позицию младшего менеджера проектов цифровизации", start:"2026-12-01", eff:{people:1,hours:0,rate:0,cost:0}, tasks:[
+    ["A","Курс по управлению проектами",10,"",0],
+    ["B","Командные проекты в трекере",8,"",1],
+    ["C","Профиль hh.ru и резюме",2,"",0],
+    ["D","Тема и план ВКР на предприятии",4,"",0],
+    ["E","Практика Scrum и Kanban",8,"A",1],
+    ["F","Выполнение ВКР",20,"D",0],
+    ["G","Кейс 1: проект предприятия",3,"B",0],
+    ["H","Кейс 2: командный проект",3,"B,E",1],
+    ["I","Отклики на стажировки",6,"C,G",0],
+    ["J","Защита ВКР",2,"F",0],
+    ["K","Кейс 3: ВКР",2,"J",0],
+    ["L","Стажировка",12,"I,J",2],
+    ["M","Собеседования и оффер",8,"H,K,L",0]]}
+];
+const TEMPLATE = [
+  ["A","Обследование: как процесс идёт сейчас",1,"",0],
+  ["B","Цель, метрика эффекта и границы проекта",1,"A",0],
+  ["C","Требования и выбор решения",2,"B",1],
+  ["D","Согласование с заказчиком",1,"C",2],
+  ["E","Настройка решения и перенос данных",3,"D",3],
+  ["F","Пилот на одном участке",2,"E",1],
+  ["G","Инструкция и обучение сотрудников",1,"F",0],
+  ["H","Запуск и замер эффекта",1,"G",0]];
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const fmt = (n) => Math.round(n).toLocaleString("ru-RU");
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const addWeeks = (iso, w) => { const d = new Date(iso + "T00:00:00"); if (isNaN(d)) return null; d.setDate(d.getDate() + Math.round(w*7)); return d; };
+const ruDate = (d) => d ? d.toLocaleDateString("ru-RU") : "—";
+const plural = (n, a, b, c) => { const m = Math.abs(n) % 100, k = m % 10; return (m > 10 && m < 20) ? c : k === 1 ? a : (k >= 2 && k <= 4) ? b : c; };
+
+let state = null, activeKey = "base", sample = null, lastCalc = null;
+const fromRows = (rows) => rows.map((r) => ({ id:r[0], name:r[1], w:r[2], pred:r[3], role:r[4] }));
+function loadExample(key){
+  const ex = EXAMPLES.find((e) => e.key === key); activeKey = key;
+  state = { idea: ex.idea, start: ex.start || today(), tasks: fromRows(ex.tasks), eff: Object.assign({}, ex.eff) };
+  $("riskSrc").textContent = "по правилам, без ИИ"; $("aiOut").hidden = true;
+  renderAll(true);
+}
+function save(){ try { localStorage.setItem("provodnik-v1", JSON.stringify({ state, activeKey })); } catch (e) {} }
+function restore(){ try { const s = JSON.parse(localStorage.getItem("provodnik-v1")); if (s && s.state && Array.isArray(s.state.tasks) && s.state.tasks.length) { state = s.state; activeKey = s.activeKey || ""; return true; } } catch (e) {} return false; }
+
+/* ---------- критический путь ---------- */
+function calc(tasks){
+  const err = []; const map = new Map();
+  tasks.forEach((t) => map.set(t.id, { id:t.id, name:t.name, w:Math.max(0, Number(t.w) || 0), role:t.role, pred:[] }));
+  tasks.forEach((t) => {
+    String(t.pred || "").toUpperCase().split(/[\s,;]+/).filter(Boolean).forEach((p) => {
+      if (p === t.id) err.push("Задача " + t.id + " не может зависеть от самой себя.");
+      else if (!map.has(p)) err.push("У задачи " + t.id + " указана несуществующая задача «" + p + "».");
+      else if (!map.get(t.id).pred.includes(p)) map.get(t.id).pred.push(p);
+    });
+  });
+  const indeg = new Map(), order = [];
+  map.forEach((t) => indeg.set(t.id, t.pred.length));
+  const queue = [...map.values()].filter((t) => t.pred.length === 0).map((t) => t.id);
+  while (queue.length) {
+    const id = queue.shift(); order.push(id);
+    map.forEach((t) => { if (t.pred.includes(id)) { indeg.set(t.id, indeg.get(t.id) - 1); if (indeg.get(t.id) === 0) queue.push(t.id); } });
+  }
+  if (order.length < map.size) { err.push("Задачи зависят друг от друга по кругу: проверь столбец «После задач»."); return { err, list: [], total: 0 }; }
+  order.forEach((id) => { const t = map.get(id); t.es = Math.max(0, ...t.pred.map((p) => map.get(p).ef)); t.ef = t.es + t.w; });
+  const total = Math.max(0, ...[...map.values()].map((t) => t.ef));
+  order.slice().reverse().forEach((id) => {
+    const t = map.get(id); const succ = [...map.values()].filter((s) => s.pred.includes(id));
+    t.lf = succ.length ? Math.min(...succ.map((s) => s.ls)) : total; t.ls = t.lf - t.w; t.slack = Math.round((t.ls - t.es) * 100) / 100; t.crit = t.slack === 0 && t.w > 0;
+  });
+  return { err, list: tasks.map((t) => map.get(t.id)), total };
+}
+
+/* ---------- отрисовка ---------- */
+function renderChips(){
+  const box = $("chips"); box.replaceChildren();
+  EXAMPLES.forEach((ex) => {
+    const b = el("button", "chip", ex.chip); b.type = "button"; b.setAttribute("aria-pressed", String(ex.key === activeKey));
+    b.addEventListener("click", () => loadExample(ex.key)); box.append(b);
+  });
+}
+function renderRows(){
+  const body = $("rows"); body.replaceChildren();
+  state.tasks.forEach((t, i) => {
+    const tr = el("tr"); tr.dataset.id = t.id;
+    tr.append(el("td", "id", t.id));
+    const mk = (type, val, key, attrs) => { const td = el("td"); const inp = el("input"); inp.type = type; inp.value = val; inp.id = "t-" + key + "-" + t.id; inp.setAttribute("aria-label", attrs.label + " " + t.id); if (attrs.min !== undefined) { inp.min = attrs.min; inp.step = attrs.step; } inp.addEventListener("input", () => { state.tasks[i][key] = type === "number" ? Number(inp.value) : inp.value; recompute(); }); td.append(inp); return td; };
+    tr.append(mk("text", t.name, "name", { label: "Название задачи" }));
+    tr.append(mk("number", t.w, "w", { label: "Недель, задача", min: 0, step: 1 }));
+    tr.append(mk("text", t.pred, "pred", { label: "Предшественники задачи" }));
+    const tdR = el("td"), sel = el("select"); sel.id = "t-role-" + t.id; sel.setAttribute("aria-label", "Кто отвечает за задачу " + t.id);
+    ROLES.forEach((r, k) => { const o = el("option", null, r); o.value = k; if (k === t.role) o.selected = true; sel.append(o); });
+    sel.addEventListener("change", () => { state.tasks[i].role = Number(sel.value); recompute(); }); tdR.append(sel); tr.append(tdR);
+    ["es", "ef", "sl"].forEach((k) => { const td = el("td", "n"); td.dataset.k = k; tr.append(td); });
+    const tdX = el("td"), x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Удалить задачу " + t.id);
+    x.addEventListener("click", () => { state.tasks.splice(i, 1); renderRows(); recompute(); }); tdX.append(x); tr.append(tdX);
+    body.append(tr);
+  });
+}
+function svgEl(tag, attrs, text){ const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; }
+function renderGantt(c){
+  const svg = $("gantt"); svg.replaceChildren();
+  const W = 1040, LW = 300, RH = 28, top = 30, n = c.list.length, total = Math.max(1, c.total), H = top + n * RH + 8;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", W); svg.style.maxWidth = "100%"; svg.style.minWidth = "640px"; svg.style.height = "auto";
+  const sc = (W - LW - 14) / total, step = total <= 12 ? 1 : total <= 30 ? 2 : total <= 60 ? 4 : 8;
+  for (let w = 0; w <= total; w += step) {
+    const x = LW + w * sc;
+    svg.append(svgEl("line", { x1: x, y1: top - 4, x2: x, y2: H - 4, stroke: "var(--line)", "stroke-width": 1 }));
+    svg.append(svgEl("text", { x: x, y: 14, "font-size": 11, fill: "var(--muted)", "text-anchor": "middle" }, String(w)));
+  }
+  svg.append(svgEl("text", { x: 0, y: 14, "font-size": 11, fill: "var(--muted)" }, "недели от старта"));
+  c.list.forEach((t, i) => {
+    const y = top + i * RH, nm = t.name.length > 34 ? t.name.slice(0, 33) + "…" : t.name;
+    svg.append(svgEl("text", { x: 0, y: y + 18, "font-size": 13, "font-weight": 700, fill: t.crit ? "var(--accent)" : "var(--ink)" }, t.id));
+    svg.append(svgEl("text", { x: 24, y: y + 18, "font-size": 13, fill: "var(--ink)" }, nm));
+    if (t.slack > 0) svg.append(svgEl("line", { x1: LW + t.ef * sc, y1: y + 14, x2: LW + t.lf * sc, y2: y + 14, stroke: "var(--slate)", "stroke-width": 2, "stroke-dasharray": "3 3" }));
+    svg.append(svgEl("rect", { x: LW + t.es * sc, y: y + 5, width: Math.max(2, t.w * sc), height: 18, rx: 2, fill: t.crit ? "var(--accent)" : "var(--slate)" }));
+  });
+}
+function heroOf(c){
+  const crit = c.list.filter((t) => t.crit), critW = crit.reduce((s, t) => s + t.w, 0), mine = crit.filter((t) => t.role === 0).reduce((s, t) => s + t.w, 0);
+  const pct = critW ? Math.round(mine / critW * 100) : 0;
+  let label, text;
+  if (pct > 50) { label = "Герой"; text = "Больше половины критического пути лежит на тебе. Любая твоя задержка или болезнь сдвигает весь проект. Передай исполнение команде, а себе оставь решения и контрольные точки."; }
+  else if (pct >= 20) { label = "Лидер"; text = "Ты держишь ключевые решения, а исполнение распределено. Поставь контрольные точки на задачах, которые ведут другие."; }
+  else { label = "Наблюдатель"; text = "Критический путь почти целиком у других. Назначь себе контрольные точки по каждой критической задаче, иначе о задержке узнаешь последним."; }
+  return { pct, label, text, critW, mine };
+}
+function risksOf(c, hero){
+  const rules = [
+    [/согласов|утвержд|заказчик/i, "Согласование затянется", "Назначить срок ответа и одного человека, который принимает решение"],
+    [/обуч|инструкц|регламент/i, "Сотрудники не примут новый порядок работы", "Показать выгоду на их задачах, собрать вопросы после первой недели"],
+    [/пилот|тест|проверк/i, "Пилот выявит доработки, которых нет в плане", "Заложить неделю на доработки до запуска"],
+    [/данн|баз|перенос|истори|перечень/i, "Данные окажутся неполными или с ошибками", "Проверить выборку до переноса, назначить ответственного за качество"],
+    [/закуп|подряд|настройк|шаблон|карточк/i, "Подрядчик или поставщик сорвёт срок", "Зафиксировать срок письменно, иметь запасной вариант"],
+    [/стажир|оффер|отклик|собеседов/i, "Не окажется подходящих вакансий в нужный момент", "Начать отклики раньше и вести их воронку"],
+    [/вкр|защит|курс/i, "Учебная нагрузка съест время проекта", "Тайм-блоки в календаре и промежуточные сдачи"]
+  ];
+  const out = [];
+  c.list.filter((t) => t.crit).forEach((t) => {
+    const r = rules.find((x) => x[0].test(t.name));
+    out.push({ id: t.id, risk: (r ? r[1] : "Задержка задачи сдвинет финиш проекта") + " — «" + t.name + "»", act: r ? r[2] : "Поставить контрольную точку на середине срока" });
+  });
+  if (hero.pct > 50) out.push({ id: "!", risk: "Менеджер перегружен: индекс героя " + hero.pct + " %", act: "Передать часть критических задач команде" });
+  return out.slice(0, 8);
+}
+function recompute(){
+  const c = calc(state.tasks); lastCalc = c;
+  const pm = $("planMsg"); pm.hidden = !c.err.length; pm.textContent = c.err.join(" ");
+  const byId = new Map(c.list.map((t) => [t.id, t]));
+  document.querySelectorAll("#rows tr").forEach((tr) => {
+    const t = byId.get(tr.dataset.id); tr.classList.toggle("crit", !!(t && t.crit));
+    tr.querySelectorAll("td.n").forEach((td) => {
+      td.replaceChildren();
+      if (!t) return;
+      if (td.dataset.k === "es") td.textContent = ruDate(addWeeks(state.start, t.es));
+      else if (td.dataset.k === "ef") td.textContent = ruDate(addWeeks(state.start, t.ef));
+      else td.append(el("span", "pill " + (t.crit ? "crit" : "free"), t.crit ? "0 · крит." : t.slack + " нед."));
+    });
+  });
+  renderGantt(c);
+  const hero = heroOf(c), fin = addWeeks(state.start, c.total);
+  $("pName").textContent = state.idea || "Без названия"; $("pStart").textContent = "старт " + ruDate(addWeeks(state.start, 0));
+  $("pWeeks").textContent = c.total + " нед."; $("pFinish").textContent = "финиш " + ruDate(fin);
+  const critIds = c.list.filter((t) => t.crit).sort((a, b) => a.es - b.es).map((t) => t.id);
+  $("pCrit").textContent = critIds.join(" → ") || "—"; $("pCritN").textContent = critIds.length + " из " + c.list.length + " " + plural(c.list.length, "задачи", "задач", "задач") + " без резерва";
+  $("pHero").textContent = hero.pct + " %"; $("pHeroS").textContent = hero.label.toLowerCase();
+  $("heroBig").textContent = hero.pct + " %"; $("heroLabel").textContent = hero.label; $("heroText").textContent = hero.text;
+  $("heroBig").style.color = hero.pct > 50 ? "var(--bad)" : hero.pct >= 20 ? "var(--ok)" : "var(--warn)";
+  const load = $("load"); load.replaceChildren();
+  const sumAll = c.list.reduce((s, t) => s + t.w, 0) || 1;
+  ROLES.forEach((r, k) => {
+    const all = c.list.filter((t) => t.role === k).reduce((s, t) => s + t.w, 0), cr = c.list.filter((t) => t.role === k && t.crit).reduce((s, t) => s + t.w, 0);
+    const row = el("div", "bar"); row.append(el("div", null, r));
+    const tr = el("div", "track"), f1 = el("div", "fill c"), f2 = el("div", "fill"); f1.style.width = (cr / sumAll * 100) + "%"; f2.style.width = ((all - cr) / sumAll * 100) + "%"; tr.append(f1, f2); row.append(tr);
+    row.append(el("div", "val", all + " нед., крит. " + cr)); load.append(row);
+  });
+  const e = state.eff, weekH = (Number(e.people) || 0) * (Number(e.hours) || 0), weekM = weekH * (Number(e.rate) || 0), cost = Number(e.cost) || 0;
+  $("rHours").textContent = fmt(weekH * 48); $("rMoney").textContent = fmt(weekM * 48);
+  let payTxt = "—", payS = "задай экономию и затраты";
+  if (weekM > 0 && cost > 0) { const w = Math.ceil(cost / weekM); payTxt = w + " нед."; payS = "после запуска, к " + ruDate(addWeeks(state.start, c.total + w)); }
+  else if (weekM > 0 && cost === 0) { payTxt = "сразу"; payS = "затрат на внедрение нет"; }
+  $("rPay").textContent = payTxt; $("rPayS").textContent = payS; $("pPay").textContent = payTxt; $("pPayS").textContent = weekM > 0 ? fmt(weekM * 48) + " ₽ в год" : "эффект не задан";
+  const rb = $("risks"); rb.replaceChildren();
+  risksOf(c, hero).forEach((r) => { const d = el("div", "risk"); d.append(el("b", null, r.id), el("div", null, r.risk), el("span"), el("div", "do", "Что делать: " + r.act)); rb.append(d); });
+  save();
+}
+function renderAll(full){
+  renderChips();
+  $("idea").value = state.idea; $("start").value = state.start;
+  $("ePeople").value = state.eff.people; $("eHours").value = state.eff.hours; $("eRate").value = state.eff.rate; $("eCost").value = state.eff.cost;
+  renderRows(); recompute();
+}
+
+/* ---------- текст паспорта и запроса ---------- */
+function passportText(){
+  const c = lastCalc, hero = heroOf(c), L = [];
+  L.push("ПАСПОРТ ПРОЕКТА: " + state.idea);
+  L.push("Старт " + ruDate(addWeeks(state.start, 0)) + ", срок " + c.total + " нед., финиш " + ruDate(addWeeks(state.start, c.total)) + ".");
+  L.push("Критический путь: " + c.list.filter((t) => t.crit).sort((a, b) => a.es - b.es).map((t) => t.id + " " + t.name).join(" → ") + ".");
+  L.push("Индекс героя: " + hero.pct + " % (" + hero.label.toLowerCase() + ").");
+  L.push("Эффект: " + $("rHours").textContent + " ч и " + $("rMoney").textContent + " ₽ в год; окупаемость: " + $("rPay").textContent + ".");
+  L.push(""); L.push("Задачи (ID; задача; недель; после; отвечает; резерв):");
+  c.list.forEach((t) => L.push(t.id + "; " + t.name + "; " + t.w + "; " + (t.pred.join(",") || "—") + "; " + ROLES[t.role] + "; " + (t.crit ? "критическая" : t.slack + " нед.")));
+  return L.join("\n");
+}
+function promptText(){
+  return "Ты — опытный руководитель проектов цифровизации. Ниже паспорт проекта с расчётом критического пути.\n\n" + passportText() +
+    "\n\nСоставь: 1) реестр из 5 рисков по критическим задачам — риск, вероятность, влияние, мера; 2) план коммуникаций — кому, что и как часто сообщать; 3) три контрольные точки с датами. Пиши кратко, по-русски, без вступления.";
+}
+function copy(text, okMsg){
+  const done = () => { const m = $("resMsg"); m.hidden = false; m.textContent = okMsg; $("copyBox").hidden = true; };
+  const fail = () => { const b = $("copyBox"); b.hidden = false; b.textContent = text; const m = $("resMsg"); m.hidden = false; m.textContent = "Браузер не дал скопировать автоматически. Выдели текст ниже и скопируй вручную."; };
+  try { navigator.clipboard.writeText(text).then(done, fail); } catch (e) { fail(); }
+}
+
+/* ---------- ИИ ---------- */
+function setAI(){
+  const on = !!sample;
+  $("btnAI").hidden = !on; $("btnRiskAI").hidden = !on;
+  $("aiState").textContent = on ? "ИИ подключён: Claude" : "Работает без входа и установки. Запрос для ИИ-чата — на шаге 4";
+}
+async function initAI(){
+  try { if (window.claude && typeof window.claude.use === "function") sample = await window.claude.use("sample"); } catch (e) { sample = null; }
+  setAI();
+}
+function aiError(e, box){
+  if (e && e.code === "not_granted") { sample = null; setAI(); box.textContent = "Доступ к ИИ не выдан. Используй шаблон и запрос для ИИ-чата."; }
+  else if (e && e.code === "rate_limited") box.textContent = "ИИ сейчас перегружен. Попробуй через минуту или используй шаблон.";
+  else box.textContent = "ИИ не ответил. Используй шаблон или скопируй запрос в любой ИИ-чат.";
+  box.hidden = false;
+}
+async function aiPlan(){
+  const idea = $("idea").value.trim(), msg = $("ideaMsg");
+  if (!idea) { msg.hidden = false; msg.textContent = "Сначала впиши идею: что хотим оцифровать."; return; }
+  const btn = $("btnAI"); btn.disabled = true; btn.textContent = "ИИ раскладывает идею…"; msg.hidden = true;
+  const q = "Ты — руководитель проектов цифровизации в малом и среднем бизнесе. Разложи идею на план внедрения.\nИдея: " + idea +
+    "\nВерни только JSON вида {\"tasks\":[{\"id\":\"A\",\"name\":\"...\",\"weeks\":2,\"pred\":[\"A\"],\"role\":0}],\"effect\":{\"people\":3,\"hours\":2,\"rate\":600,\"cost\":60000}}." +
+    "\nПравила: от 6 до 10 задач; id — заглавные латинские буквы по порядку; name — по-русски, до 60 знаков; weeks — целое от 1 до 12; pred — id задач-предшественников, без циклов; role: 0 — менеджер проекта, 1 — команда, 2 — заказчик, 3 — подрядчик; менеджеру оставь решения, а не исполнение. effect — реалистичная оценка: сколько человек затронет, сколько часов в неделю сэкономит каждому, стоимость часа в рублях, затраты на внедрение в рублях.";
+  try {
+    const r = await sample.json(q, { modelTier: "default" });
+    const tasks = (r && Array.isArray(r.tasks) ? r.tasks : []).slice(0, 12).map((t, i) => ({
+      id: String.fromCharCode(65 + i), name: String(t.name || "Задача").slice(0, 80), w: Math.min(52, Math.max(1, Math.round(Number(t.weeks) || 1))),
+      pred: (Array.isArray(t.pred) ? t.pred : []).map((p) => String(p).toUpperCase().replace(/[^A-Z]/g, "")).filter(Boolean).join(","), role: [0,1,2,3].includes(Number(t.role)) ? Number(t.role) : 1 }));
+    if (tasks.length < 3 || calc(tasks).err.length) throw new Error("bad");
+    const ef = (r && r.effect) || {}; const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : d);
+    state = { idea, start: $("start").value || today(), tasks, eff: { people: num(ef.people, 3), hours: num(ef.hours, 1), rate: num(ef.rate, 600), cost: num(ef.cost, 50000) } };
+    activeKey = ""; msg.hidden = false; msg.className = "msg ok"; msg.textContent = "План составил ИИ. Проверь сроки, зависимости и ответственных: это черновик, решения за тобой.";
+    renderAll(true);
+  } catch (e) { msg.className = "msg"; aiError(e, msg); }
+  btn.disabled = false; btn.textContent = "Разложить идею на задачи с ИИ";
+}
+async function aiRisks(){
+  const btn = $("btnRiskAI"), out = $("aiOut"); btn.disabled = true; btn.textContent = "ИИ думает…"; out.hidden = false; out.textContent = "Готовлю ответ…";
+  try { const r = await sample(promptText(), { onText: (p) => { out.textContent = p.text; } }); out.textContent = r.text; $("riskSrc").textContent = "правила + ответ ИИ ниже"; }
+  catch (e) { aiError(e, out); }
+  btn.disabled = false; btn.textContent = "Спросить ИИ про риски и коммуникации";
+}
+
+/* ---------- события ---------- */
+$("idea").addEventListener("input", () => { state.idea = $("idea").value; recompute(); });
+$("start").addEventListener("input", () => { state.start = $("start").value || today(); recompute(); });
+[["ePeople","people"],["eHours","hours"],["eRate","rate"],["eCost","cost"]].forEach(([id, k]) => $(id).addEventListener("input", () => { state.eff[k] = Number($(id).value) || 0; recompute(); }));
+$("btnAdd").addEventListener("click", () => {
+  const used = new Set(state.tasks.map((t) => t.id)); let id = "";
+  for (let i = 0; i < 26; i++) { const ch = String.fromCharCode(65 + i); if (!used.has(ch)) { id = ch; break; } }
+  if (!id) { const m = $("planMsg"); m.hidden = false; m.textContent = "В плане уже 26 задач. Объедини мелкие задачи в этапы."; return; }
+  const last = state.tasks[state.tasks.length - 1];
+  state.tasks.push({ id, name: "Новая задача", w: 1, pred: last ? last.id : "", role: 1 }); renderRows(); recompute();
+});
+$("btnTpl").addEventListener("click", () => {
+  const idea = $("idea").value.trim() || "Цифровое улучшение процесса";
+  state = { idea, start: $("start").value || today(), tasks: fromRows(TEMPLATE), eff: { people: 3, hours: 1, rate: 600, cost: 50000 } }; activeKey = "";
+  const m = $("ideaMsg"); m.hidden = false; m.className = "msg ok"; m.textContent = "Подставлен типовой план внедрения из восьми шагов. Поправь названия, сроки и ответственных под свою идею.";
+  renderAll(true);
+});
+$("btnAI").addEventListener("click", aiPlan);
+$("btnRiskAI").addEventListener("click", aiRisks);
+$("btnCopy").addEventListener("click", () => copy(passportText(), "Паспорт проекта скопирован. Вставь его в отчёт или письмо заказчику."));
+$("btnPrompt").addEventListener("click", () => copy(promptText(), "Запрос скопирован. Вставь его в GigaChat или другой ИИ-чат."));
+
+if (!restore()) { const ex = EXAMPLES[0]; state = { idea: ex.idea, start: today(), tasks: fromRows(ex.tasks), eff: Object.assign({}, ex.eff) }; }
+renderAll(true);
+initAI();
+</script>
+</body>
+</html>
